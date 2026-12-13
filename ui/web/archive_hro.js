@@ -212,9 +212,9 @@
 (() => {
     const el = id => document.getElementById(id);
     if (!el('pngLevelPlus')) return;
-    el('pngDisplayControls').dataset.revision = '20261114-4';
+    el('pngDisplayControls').dataset.revision = '20261213-1';
     const image = el('archiveImage'), canvas = el('archivePlot');
-    let filename = '', level = 0, generation = 0, slots = null, pending = false, display = 'original';
+    let filename = '', level = 0, generation = 0, slots = null, pending = false, display = 'original', renderedLevel = 0;
     const status = text => { el('pngRenderStatus').textContent = text; };
     const color = db => {
         const t = Math.max(0, Math.min(1, (db + 20) / 50));
@@ -232,8 +232,9 @@
         el('pngHroRefresh').disabled = pending;
     }
     globalThis.pngArchiveSelected = name => {
+        const keepPicture = name === filename && !canvas.hidden && display === 'hro';
         filename = name; ++generation; slots = null; pending = false;
-        return load();
+        return load(keepPicture);
     };
     function draw() {
         if (!slots) return;
@@ -261,14 +262,15 @@
             }
         }
         ctx.putImageData(pixels,48,125);
-        image.hidden = true; canvas.hidden = false; display = 'hro'; controls();
+        image.hidden = true; canvas.hidden = false; display = 'hro'; renderedLevel = level; controls();
         const count=slots.filter(Boolean).length;
         status(`HRO redraw · ${level > 0 ? '+' : ''}${level} dB · Available ${count}/1200 seconds · Unavailable ${1200-count} seconds are blank. Recording files may still grow. Original files are unchanged.`);
     }
-    async function load() {
+    async function load(keepPicture = false) {
         if (!filename) {status('Select an observation first.');return;}
         const token=++generation;
-        pending=true; display='loading'; canvas.hidden=true; image.hidden=true;
+        keepPicture = keepPicture && !canvas.hidden;
+        pending=true; display='loading'; canvas.hidden=!keepPicture; image.hidden=true;
         controls();status(`Reading the selected 20 minutes from HRO · ${level > 0 ? '+' : ''}${level} dB…`);
         try {
             const response=await fetch('/api/archive/png/frame?file='+encodeURIComponent(filename),{cache:'no-store'});
@@ -288,8 +290,13 @@
             slots=result;draw();
         } catch(error) {
             if(token===generation) {
-                display='original';canvas.hidden=true;image.hidden=false;
-                status('HRO data could not be read. Original PNG is shown. Use Refresh HRO data to retry. '+error.message);
+                if (keepPicture) {
+                    level=renderedLevel;display='hro';canvas.hidden=false;image.hidden=true;
+                    status('HRO refresh failed. Previous image is retained. Use Refresh HRO data to retry. '+error.message);
+                } else {
+                    display='original';canvas.hidden=true;image.hidden=false;
+                    status('HRO data could not be read. Original PNG is shown. Use Refresh HRO data to retry. '+error.message);
+                }
             }
         } finally {if(token===generation) {pending=false;controls();}}
     }
@@ -297,7 +304,7 @@
     el('pngLevelMinus').onclick=()=>change(level-1);
     el('pngLevelPlus').onclick=()=>change(level+1);
     el('pngLevelReset').onclick=()=>change(0);
-    el('pngHroRefresh').onclick=()=>load();
+    el('pngHroRefresh').onclick=()=>load(display === 'hro');
     el('pngOriginal').onclick=()=>{
         ++generation; pending=false; slots=null; display='original'; canvas.hidden=true; image.hidden=false; controls();
         status(`Original PNG · HRO display level is not applied. The next HRO view will use ${level > 0 ? '+' : ''}${level} dB.`);

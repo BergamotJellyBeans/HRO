@@ -70,9 +70,17 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
  assert.deepEqual(el('archivePlot').pixels,plusFour);
  empty=true;await context.pngArchiveSelected('BJ202611122140.png');
  assert.match(el('pngRenderStatus').textContent,/Available 0\/1200/);
- fail=true;await el('pngHroRefresh').onclick();assert.equal(el('archivePlot').hidden,true);
- assert.match(el('pngRenderStatus').textContent,/could not be read/);
- assert.equal(el('pngDisplayLevel').textContent,'Original PNG');
+ deferNext=true;
+ const refreshing=el('pngHroRefresh').onclick();
+ assert.equal(el('archivePlot').hidden,false); // The current picture stays visible until replacement.
+ release();await refreshing;
+ deferNext=true;
+ const sameTime=context.pngArchiveSelected('BJ202611122140.png');
+ assert.equal(el('archivePlot').hidden,false); // Same-time automatic refresh also keeps the picture.
+ release();await sameTime;
+ fail=true;await el('pngHroRefresh').onclick();assert.equal(el('archivePlot').hidden,false);
+ assert.match(el('pngRenderStatus').textContent,/refresh failed/);
+ assert.equal(el('pngDisplayLevel').textContent,'+4 dB');
  fail=false;empty=false;await el('pngHroRefresh').onclick();
  assert.equal(el('pngDisplayLevel').textContent,'+4 dB');
  console.log('PNG HRO redraw: one compact request, gaps, missing data, recoloring without requests, reset, raw-data protection and retry passed');

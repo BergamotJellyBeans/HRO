@@ -26,7 +26,21 @@ h1 {
     font-size: 24px;
 }
 
-#archivePlot { display: block; width: min(1280px, 100vw); height: auto; margin: 0 auto; }
+/* Reserve the full plot area even while both render surfaces are hidden. */
+#archiveViewport {
+    position: relative;
+    width: min(1280px, 100vw);
+    aspect-ratio: 1280 / 480;
+    margin: 0 auto;
+    background: #001219;
+}
+#archiveViewport > img, #archiveViewport > canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+#archivePlot { display: block; }
 #archivePlot[hidden], #archiveImage[hidden] { display: none; }
 #pngDisplayControls { margin: 12px auto; max-width: 1248px; padding: 14px; border: 1px solid #087f99; background: #061c26; border-radius: 8px; }
 #pngDisplayControls button { padding: 10px 16px; margin: 4px; font-size: 16px; }
@@ -120,6 +134,7 @@ h1 {
 }
 
 #metadata {
+    min-height: 54px;
     width: min(1280px, 96vw);
     margin: 6px auto;
     text-align: left;
@@ -283,8 +298,10 @@ a {
     <div id="latestFollowStatus" style="color: #b4ccd2; margin-top: 8px;"></div>
     <div id="pngRenderStatus" role="status">Loading the selected observation from HRO…</div>
 </div>
-<img id="archiveImage" alt="HRO archive image">
-<canvas id="archivePlot" width="1280" height="480" hidden aria-label="20-minute observation redrawn from HRO"></canvas>
+<div id="archiveViewport">
+    <img id="archiveImage" width="1280" height="480" alt="HRO archive image">
+    <canvas id="archivePlot" width="1280" height="480" hidden aria-label="20-minute observation redrawn from HRO"></canvas>
+</div>
 
 <div id="metadata">
     Metadata: loading...
@@ -831,7 +848,7 @@ document.getElementById('timeSelect').onchange =
 
 loadArchive();
 </script>
-<script src="/archive/viewer.js?v=png-level-20261115-2"
+<script src="/archive/viewer.js?v=png-level-20261213-1"
  onerror="document.getElementById('pngRenderStatus').textContent='Display controls could not be loaded. Reload this page.'"
  onload="if (!globalThis.pngArchiveSelected) document.getElementById('pngRenderStatus').textContent='Display controls are outdated or failed to initialize. Update both archive.html and archive_hro.js, then reload.'"></script>
 
